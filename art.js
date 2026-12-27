@@ -140,16 +140,28 @@ function goal(c, s, now) {
 function enemy(c, e, now) {
   const m = e.x + e.w / 2, y = e.y;
   c.save(); c.translate(m, y); c.scale(-e.dir, 1); // drawn facing left
-  if (e.type === 'tuktuk') {
-    const y = Math.sin(now * 30) * 0.8; // engine rattle
-    disc(c, 24, 18 + y, 3 + Math.sin(now * 9) * 1.5, '#ffffff55'); disc(c, 36, 14 + y, 4 + Math.sin(now * 9 + 1) * 2, '#ffffff33');
-    shape(c, '#22283a', [-30, 28 + y], [-22, 20 + y], [-17, 5 + y], [27, 5 + y], [30, 40 + y], [-26, 40 + y]);
-    shape(c, '#bfe6f2', [-19, 20 + y], [-14, 9 + y], [-5, 9 + y], [-5, 20 + y]); // windscreen
-    box(c, 0, 9 + y, 23, 15, 3, '#7a3146'); disc(c, 7, 17 + y, 5, '#c08a68'); // cabin and driver
-    box(c, -20, y, 50, 8, 4, '#f2b632'); // canopy
-    c.fillStyle = '#f2b632'; c.fillRect(-24, 29 + y, 52, 4);
-    disc(c, -26, 27 + y, 4, '#fff3b0');
-    for (const x of [-20, 19]) { disc(c, x, 41, 7, '#11141f'); disc(c, x, 41, 3, '#c9d1e3'); }
+  if (e.type === 'tuktuk') { // three-quarter view: the front on the left, the open side on the right
+    const puff = now * 2 % 1, orange = '#f39a1f', black = '#1b1e27';
+    disc(c, 35 + puff * 12, 46 - puff * 8, 2 + puff * 4, `rgba(255,255,255,${0.4 - puff * 0.4})`);
+    const wheel = (x, y, w, h) => { c.fillStyle = '#0c0d12'; c.beginPath(); c.ellipse(x, y, w, h, 0, 0, 7); c.fill(); c.fillStyle = '#8d94a3'; c.beginPath(); c.ellipse(x, y, w * 0.4, h * 0.45, 0, 0, 7); c.fill(); };
+    wheel(-24, 55, 4, 7); wheel(25, 53, 5, 9);
+    c.translate(0, Math.sin(now * 30) * 0.7); // engine rattle
+    shape(c, black, [6, 3], [24, 3], [32, 9], [33, 50], [8, 56]);
+    shape(c, '#59606f', [13, 13], [27, 14], [28, 38], [13, 40]); // open side
+    shape(c, '#7a3146', [18, 27], [28, 27], [28, 38], [18, 39]); // back seat
+    shape(c, '#3a3f4d', [-27, 5], [-21, 0], [20, 0], [32, 8], [32, 12], [10, 7]); // soft roof
+    box(c, -33, 3, 44, 31, 7, orange);
+    box(c, -29, 7, 36, 19, 4, '#2c3a47'); // windscreen
+    disc(c, -9, 15, 4.5, '#b98262'); shape(c, '#3f9c8c', [-17, 26], [-14, 20], [-4, 20], [-1, 26]);
+    shape(c, '#ffffff2e', [-27, 9], [-19, 9], [-25, 25], [-27, 25]);
+    c.strokeStyle = '#0c0d12'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-12, 26); c.lineTo(0, 14); c.stroke();
+    shape(c, black, [-33, 31], [11, 31], [10, 48], [2, 56], [-23, 56], [-32, 48]);
+    shape(c, '#343947', [-31, 41], [-20, 45], [-22, 54], [-30, 47]); shape(c, '#343947', [9, 41], [-2, 45], [0, 54], [8, 47]);
+    box(c, -31, 28, 9, 3.5, 1, '#d8431f'); box(c, 0, 28, 9, 3.5, 1, '#d8431f');
+    for (const x of [-25, 3]) { disc(c, x, 37, 5, '#aeb6c4'); disc(c, x, 37, 3.6, '#fffbe0'); }
+    disc(c, -36, 9, 3.2, black); disc(c, 14, 10, 3.2, black);
+    wheel(-11, 53, 4, 9);
+    c.fillStyle = '#4b5263'; c.beginPath(); c.ellipse(-11, 47, 7, 5, 0, Math.PI, 0); c.fill(); // mudguard
   } else if (e.type === 'cart') {
     c.strokeStyle = '#e4eaf6'; c.lineWidth = 3; c.beginPath(); c.moveTo(27, -4); c.lineTo(20, 0); c.lineTo(15, 28); c.lineTo(-16, 28); c.stroke();
     shape(c, '#8fa3c4', [-25, 4], [20, 4], [15, 24], [-19, 24]);
