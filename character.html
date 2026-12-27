@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Bandage Bash: the hero</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100dvh; overflow: hidden; background: #24304f; color: #fff6dc; font: 700 16px "Trebuchet MS", system-ui, sans-serif; }
+  canvas { display: block; touch-action: none; cursor: grab; }
+  h1 { position: absolute; top: 16px; left: 20px; margin: 0; font-size: 26px; pointer-events: none; }
+  .bar { position: absolute; bottom: 20px; left: 0; right: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 10px; background: #3b4a73; color: inherit; font: inherit; cursor: pointer; }
+  button[aria-pressed=true] { background: #e8bf4a; color: #24304f; }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<h1>The hero</h1>
+<div class="bar">
+  <button data-pose="idle" aria-pressed="true">Stand</button>
+  <button data-pose="run" aria-pressed="false">Run</button>
+  <button data-pose="jump" aria-pressed="false">Jump</button>
+  <button id="hurt" aria-pressed="false">Hit face</button>
+</div>
+<script type="module">
+import * as THREE from './vendor/three.module.min.js';
+import { buildHero } from './hero.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x24304f);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a86a8, 2.1));
+const sun = new THREE.DirectionalLight(0xfff0d0, 2.2);
+sun.position.set(2.5, 5, 4);
+sun.castShadow = true;
+scene.add(sun);
+const floor = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.6, 0.16, 64), new THREE.MeshStandardMaterial({ color: 0x4a5c8c }));
+floor.position.y = -0.03;
+floor.receiveShadow = true;
+scene.add(floor);
+const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
+
+const hero = await buildHero();
+hero.setHurt(false);
+scene.add(hero.group);
+
+let pose = 'idle', dragging = false, spin = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+hero.group.rotation.y = 0.15;
+const poses = [...document.querySelectorAll('[data-pose]')];
+for (const b of poses) b.onclick = () => { pose = b.dataset.pose; for (const o of poses) o.setAttribute('aria-pressed', o === b); };
+const hurt = document.getElementById('hurt');
+hurt.onclick = () => { const on = hurt.getAttribute('aria-pressed') !== 'true'; hurt.setAttribute('aria-pressed', on); hero.setHurt(on); };
+renderer.domElement.onpointerdown = e => { dragging = true; spin = false; e.target.setPointerCapture(e.pointerId); };
+renderer.domElement.onpointermove = e => { if (dragging) hero.group.rotation.y += e.movementX * 0.01; };
+renderer.domElement.onpointerup = renderer.domElement.onpointercancel = () => { dragging = false; };
+
+function resize() {
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight;
+  camera.position.set(0, 1.9, Math.max(7.4, 5.4 / camera.aspect));
+  camera.lookAt(0, 1.5, 0);
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+resize();
+renderer.setAnimationLoop(ms => {
+  const t = ms / 1000;
+  if (spin) hero.group.rotation.y = 0.5 * Math.sin(t * 0.8);
+  hero.pose(pose, t);
+  hero.group.position.y = pose === 'jump' ? 0.25 + Math.sin(t * 3) * 0.08 : 0.05;
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>
