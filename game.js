@@ -111,7 +111,17 @@ function show(next) {
   for (const k in input) input[k] = false;
 }
 
+// Android can fill the screen and lock to landscape. iPhones refuse, so style.css turns the page instead.
+async function goLandscape() {
+  if (!matchMedia('(pointer: coarse)').matches) return;
+  try {
+    if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+    await screen.orientation.lock('landscape');
+  } catch { /* not supported here */ }
+}
+
 function start() {
+  goLandscape();
   game = newGame();
   Object.assign(fx, { bits: [], texts: [], scream: 0, shake: 0, banner: 0 });
   owed = 0;
