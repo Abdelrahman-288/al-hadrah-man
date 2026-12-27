@@ -4,7 +4,7 @@ import { shared, cleanName, topScores, submitScore } from './leaderboard.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('view'), ctx = canvas.getContext('2d');
-const phone = navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) < 820;
+const phone = (navigator.maxTouchPoints > 0 || 'ontouchstart' in window) && (/Android|iPhone|Mobile/i.test(navigator.userAgent) || Math.min(screen.width, screen.height) < 820);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const input = { left: false, right: false, jump: false };
 const fx = { bits: [], texts: [], scream: 0, shake: 0, banner: 0 };
@@ -27,7 +27,7 @@ function play(name) {
     const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + delay;
     o.type = wave;
     o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + length);
-    g.gain.setValueAtTime(0.07, t); g.gain.exponentialRampToValueAtTime(0.001, t + length);
+    g.gain.setValueAtTime(phone ? 0.2 : 0.07, t); g.gain.exponentialRampToValueAtTime(0.001, t + length);
     o.connect(g).connect(audio.destination);
     o.start(t); o.stop(t + length);
   }
@@ -50,7 +50,7 @@ function say(who, delay = 0) {
   playing[who]?.stop();
   const source = playing[who] = audio.createBufferSource(), g = audio.createGain();
   source.buffer = clips[name];
-  g.gain.value = who === 'driver' ? 0.5 : 0.75;
+  g.gain.value = (who === 'driver' ? 0.5 : 0.75) * (phone ? 1.8 : 1);
   source.connect(g).connect(audio.destination);
   source.start(audio.currentTime + delay);
 }
@@ -114,7 +114,7 @@ function show(next) {
 
 // Android can fill the screen and lock to landscape. iPhones refuse, so turnPage does it instead.
 async function goLandscape() {
-  if (!phone) return;
+  if (!phone || innerWidth > innerHeight) return;
   try {
     if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
     await screen.orientation.lock('landscape');
@@ -122,7 +122,7 @@ async function goLandscape() {
 }
 
 function start() {
-  goLandscape();
+  document.querySelectorAll('.confetti').forEach(bit => bit.remove());
   game = newGame();
   Object.assign(fx, { bits: [], texts: [], scream: 0, shake: 0, banner: 0 });
   owed = 0;
@@ -152,10 +152,20 @@ async function refreshBoard() {
   }
 }
 
+function confetti() {
+  if (calm) return;
+  for (let i = 0; i < 50; i++) {
+    const bit = document.createElement('i');
+    bit.className = 'confetti';
+    bit.style.cssText = `left:${Math.random() * 100}%;background:${['#e8bf4a', '#c9574a', '#46b8a6', '#5f8fe0'][i % 4]};animation-delay:${-Math.random() * 4}s`;
+    $('panel').append(bit);
+  }
+}
+
 function finish() {
   const won = game.status === 'won';
-  if (won) play('won');
-  $('title').textContent = won ? 'You did it!' : 'Game over';
+  if (won) { play('won'); confetti(); }
+  $('title').textContent = won ? 'You did it! 🎂' : 'Game over';
   $('message').textContent = `${playerName()}, you scored ${game.score}.`;
   $('play').textContent = 'Play again';
   unsent = { name: playerName(), score: game.score };
@@ -169,16 +179,32 @@ $('start').onsubmit = e => {
   $('name').value = name;
   if (!name) return $('name').reportValidity();
   localStorage.setItem('al-hadrah-man-name', name);
-  // Without this, iPhones silence the game whenever the ring switch is off.
-  if (navigator.audioSession) navigator.audioSession.type = 'playback';
-  audio ||= new AudioContext();
   wakeAudio();
-  loadVoices();
+  play('checkpoint');
   start();
 };
-// Phones suspend sound after going full screen, a call or switching apps, so every touch wakes it.
-function wakeAudio() { if (audio && audio.state !== 'running') audio.resume().catch(() => {}); }
-for (const type of ['pointerdown', 'touchend', 'keydown']) addEventListener(type, wakeAudio, true);
+// Sound can only begin on a tap, and phones suspend it after going full screen, a call or switching apps,
+// so every tap wakes it. A silent looping clip stops the iPhone ring switch from muting the game.
+const hush = phone ? Object.assign(new Audio('assets/silence.wav'), { loop: true }) : null;
+function wakeAudio() {
+  if (navigator.audioSession) navigator.audioSession.type = 'playback';
+  if (hush?.paused) hush.play().catch(() => {});
+  if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)(); loadVoices(); }
+  if (audio.state !== 'running') audio.resume().catch(() => {});
+}
+for (const type of ['touchend', 'click', 'keydown']) addEventListener(type, wakeAudio, true);
+addEventListener('click', e => { if (e.target !== $('name')) goLandscape(); }, true);
+
+// Opening the game with ?check shows what the phone reports, for tracking down problems.
+if (location.search.includes('check')) {
+  $('check').hidden = false;
+  setInterval(() => {
+    $('check').textContent = `Version 3 | phone: ${phone} | turned: ${document.documentElement.classList.contains('turn')}
+page ${innerWidth}x${innerHeight} | screen ${screen.width}x${screen.height} ${screen.orientation?.type}
+sound: ${audio?.state ?? 'not started'} | voices: ${Object.keys(clips).length}/4 | silent clip: ${hush && !hush.paused ? 'playing' : 'off'}
+${navigator.userAgent}`;
+  }, 500);
+}
 
 $('retry').onclick = refreshBoard;
 $('pause').onclick = () => show('paused');
@@ -186,7 +212,7 @@ $('resume').onclick = () => show('play');
 $('quit').onclick = () => { show('menu'); refreshBoard(); };
 $('mute').onclick = () => { muted = !muted; if (muted) for (const s of Object.values(playing)) s.stop(); $('mute').textContent = muted ? 'Sound off' : 'Sound on'; $('mute').setAttribute('aria-pressed', muted); $('mute').blur(); };
 addEventListener('blur', () => { if (mode === 'play') show('paused'); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') show('paused'); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) return; hush?.pause(); if (mode === 'play') show('paused'); });
 
 const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'jump', KeyW: 'jump', Space: 'jump' };
 addEventListener('keydown', e => {
@@ -205,8 +231,8 @@ for (const b of document.querySelectorAll('[data-key]')) {
 
 // Turns the page sideways while a phone is held upright.
 function turnPage() {
-  const type = screen.orientation?.type, upright = type ? type.startsWith('portrait') : innerHeight > innerWidth;
-  const turn = phone && upright, root = document.documentElement;
+  if (phone && document.activeElement === $('name')) return; // the keyboard changes the page's shape
+  const turn = phone && innerHeight > innerWidth, root = document.documentElement;
   root.classList.toggle('turn', turn);
   root.style.setProperty('--w', `${turn ? innerHeight : innerWidth}px`);
   root.style.setProperty('--h', `${turn ? innerWidth : innerHeight}px`);
@@ -220,6 +246,7 @@ function resize() {
 }
 addEventListener('resize', resize);
 addEventListener('orientationchange', resize);
+$('name').addEventListener('blur', () => setTimeout(resize, 300));
 screen.orientation?.addEventListener?.('change', resize);
 if (phone) $('controls').textContent = 'Use the arrows to move and the Jump button to jump.';
 resize();

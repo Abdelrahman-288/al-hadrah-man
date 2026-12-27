@@ -46,3 +46,7 @@ li span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: n
 /* An upright phone still gets a landscape game: game.js adds "turn" and the page is turned a quarter turn. */
 html.turn { overflow: hidden; }
 html.turn body { position: fixed; top: 0; left: var(--h); width: var(--w); height: var(--h); transform-origin: 0 0; transform: rotate(90deg); }
+.birthday { margin: 0 0 14px; padding: 8px 14px; border-radius: 10px; background: #c9574a; color: #fff; font-size: 19px; font-weight: 700; text-align: center; }
+#check { margin: 10px 0 0; font-size: 12px; white-space: pre-wrap; }
+.confetti { position: fixed; top: -20px; width: 9px; height: 15px; pointer-events: none; animation: fall 4s linear infinite; }
+@keyframes fall { to { transform: translateY(calc(var(--h) + 40px)) rotate(900deg); } }

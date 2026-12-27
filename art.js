@@ -82,6 +82,20 @@ function world(c, s, th, now) {
     c.fillStyle = '#2faa6a'; c.fillRect(o.x + 13, y + 5, 6, 16); c.fillRect(o.x + 8, y + 10, 16, 6);
   }
   goal(c, s, now);
+  if (s.level === 0) birthdaySign(c, now);
+}
+
+// A cloth sign and balloons over the start of the first street.
+function birthdaySign(c, now) {
+  rect(c, 146, 70, 5, 370, '#6b5646'); rect(c, 589, 70, 5, 370, '#6b5646');
+  shape(c, '#c9574a', [150, 78], [590, 78], [590, 132], [370, 138 + Math.sin(now * 2) * 2], [150, 132]);
+  c.font = '700 32px "Trebuchet MS", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff6dc';
+  c.fillText('Happy Birthday Marwan!', 370, 106);
+  [['#e8bf4a', 132], ['#46b8a6', 158], ['#5f8fe0', 580], ['#e8bf4a', 606]].forEach(([color, x], i) => {
+    const y = 74 + Math.sin(now * 2 + i) * 4;
+    c.strokeStyle = '#fff6dc'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x, y + 16); c.lineTo(i < 2 ? 148 : 591, 128); c.stroke();
+    c.fillStyle = color; c.beginPath(); c.ellipse(x, y, 13, 17, 0, 0, 7); c.fill();
+  });
 }
 
 // The way out of each level is a hot-air balloon.
