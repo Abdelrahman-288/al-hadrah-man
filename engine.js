@@ -3,9 +3,9 @@ import { LEVELS } from './levels.js';
 
 export const TILE = 40, VIEW_W = 960, VIEW_H = 540, STEP = 1 / 120;
 const GRAVITY = 2100, RUN = 275, JUMP = 800, SPRING = 1120, STOMP_BOUNCE = 520;
-const SIZES = { tuktuk: [64, 62], cart: [50, 40], pigeon: [42, 30] };
-const SPEEDS = { tuktuk: 95, cart: 135, pigeon: 80 };
-export const POINTS = { star: 100, tuktuk: 200, cart: 300, pigeon: 250, boss: 3000, spareKit: 500, life: 1000 };
+const SIZES = { tuktuk: [64, 62], shawarma: [44, 58], pigeon: [42, 30], pot: [30, 34], slipper: [40, 20], ball: [30, 30] };
+const SPEEDS = { tuktuk: 95, shawarma: 135, pigeon: 80, ball: 130 };
+export const POINTS = { star: 100, tuktuk: 200, shawarma: 300, pigeon: 250, slipper: 150, ball: 150, pot: 0, boss: 3000, spareKit: 500, life: 1000 };
 
 const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
@@ -29,7 +29,9 @@ export function loadLevel(s, index) {
   s.enemies = L.enemies.map(([type, x, y]) => {
     const [w, h] = SIZES[type], ground = L.ground.find(g => x >= g[0] && x < g[1]);
     const e = { type, w, h, x: x * t, y: y * t - h, dir: -1, t: x, baseY: y * t - h };
-    if (type === 'pigeon') { e.min = e.x - 110; e.max = e.x + 110; }
+    if (type === 'pot') Object.assign(e, { mode: 'hang', wait: 0, floor: ground[2] * t });
+    else if (type === 'slipper') Object.assign(e, { startX: e.x, wait: 0 });
+    else if (type === 'pigeon') { e.min = e.x - 110; e.max = e.x + 110; }
     else { e.min = Math.max(ground[0] * t, e.x - 240); e.max = Math.min(ground[1] * t - w, e.x + 240); }
     return e;
   });
@@ -61,15 +63,19 @@ function loseLife(s) {
   else spawnPlayer(s);
 }
 
-function hit(s) {
+function hit(s, by) {
   const p = s.player;
   if (p.safe > 0) return;
+  s.events.push({ type: 'scream' });
+  if (by?.type === 'tuktuk') driverSpeaks(s, by);
   if (p.hurt) return loseLife(s);
   p.hurt = true;
   p.safe = 1.6;
   p.vy = -380;
   s.events.push({ type: 'hit', x: p.x + p.w / 2, y: p.y });
 }
+
+const driverSpeaks = (s, e) => s.events.push({ type: 'driver', x: e.x + e.w / 2, y: e.y });
 
 // True when the player is dropping onto the top part of the target.
 const stomping = (p, e) => p.vy > 0 && p.y + p.h < e.y + e.h * 0.6;
@@ -153,6 +159,26 @@ function moveBoss(s, dt) {
   } else if (b.safe <= 0) hit(s);
 }
 
+// A pot hangs until the player comes close, wobbles as a warning, falls, breaks, and is later replaced.
+function movePot(e, p, dt) {
+  e.wait -= dt;
+  if (e.mode === 'hang' && Math.abs(e.x - p.x - p.vx * 0.5) < 60) { e.mode = 'wobble'; e.wait = 0.35; }
+  else if (e.mode === 'wobble' && e.wait <= 0) { e.mode = 'fall'; e.vy = 0; }
+  else if (e.mode === 'fall') {
+    e.vy += 1500 * dt; e.y += e.vy * dt;
+    if (e.y + e.h >= e.floor) { e.y = e.floor - e.h; e.mode = 'broken'; e.hidden = true; e.wait = 2.5; }
+  } else if (e.mode === 'broken' && e.wait <= 0) { e.mode = 'hang'; e.hidden = false; e.y = e.baseY; }
+}
+
+// A slipper flies left, then a new one follows after a pause.
+function moveSlipper(e, dt) {
+  e.wait -= dt;
+  e.hidden = e.wait > 0;
+  if (e.hidden) return;
+  e.x -= 290 * dt;
+  if (e.x < e.startX - 720) { e.x = e.startX; e.wait = 1.4; }
+}
+
 export function step(s, input, dt = STEP) {
   if (s.status !== 'play') return;
   s.time += dt;
@@ -175,13 +201,20 @@ export function step(s, input, dt = STEP) {
   for (const e of s.enemies) {
     e.t += dt;
     if (Math.abs(e.x - p.x) > 1100) continue;
-    e.x += e.dir * SPEEDS[e.type] * dt;
-    if (e.x < e.min) { e.x = e.min; e.dir = 1; }
-    if (e.x > e.max) { e.x = e.max; e.dir = -1; }
+    if (e.type === 'pot') movePot(e, p, dt);
+    else if (e.type === 'slipper') moveSlipper(e, dt);
+    else {
+      e.x += e.dir * SPEEDS[e.type] * dt;
+      if (e.x < e.min) { e.x = e.min; e.dir = 1; }
+      if (e.x > e.max) { e.x = e.max; e.dir = -1; }
+    }
+    if (e.type === 'ball') e.y = e.baseY - Math.abs(Math.sin(e.t * 3.2)) * 75;
     if (e.type === 'pigeon') e.y = e.baseY + Math.sin(e.t * 2.5) * 22;
-    if (!overlap(p, e)) continue;
-    if (stomping(p, e)) { e.dead = true; p.vy = -STOMP_BOUNCE; add(s, POINTS[e.type], e, 'stomp'); }
-    else { hit(s); if (s.player !== p) return; }
+    if (e.hidden || !overlap(p, e)) continue;
+    if (e.type !== 'pot' && stomping(p, e)) {
+      if (e.type === 'tuktuk') driverSpeaks(s, e);
+      e.dead = true; p.vy = -STOMP_BOUNCE; add(s, POINTS[e.type], e, 'stomp'); }
+    else { hit(s, e); if (s.player !== p) return; }
   }
   s.enemies = s.enemies.filter(e => !e.dead);
   if (s.boss?.hp > 0) { moveBoss(s, dt); if (s.player !== p || s.status !== 'play') return; }

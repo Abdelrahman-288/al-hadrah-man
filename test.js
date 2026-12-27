@@ -37,7 +37,8 @@ assert(box.open && q.score === 100);
 // First hit swaps the face, second costs a life, a kit heals.
 const s = newGame();
 const touch = () => { s.player.safe = 0; s.enemies = [{ type: 'tuktuk', x: s.player.x, y: s.player.y + 20, w: 36, h: 38, dir: 1, t: 0, min: 0, max: 9999 }]; step(s, {}); };
-touch(); assert(s.player.hurt && s.lives === 3);
+s.events.length = 0; touch(); assert(s.player.hurt && s.lives === 3);
+assert(['scream', 'driver'].every(type => s.events.some(e => e.type === type)));
 s.enemies = []; s.kits = [{ x: s.player.x, y: s.player.y, w: 30, h: 30 }]; step(s, {}); assert(!s.player.hurt);
 touch(); touch(); assert.equal(s.lives, 2);
 s.lives = 1; s.player.y = 9999; step(s, {}); assert.equal(s.status, 'over');

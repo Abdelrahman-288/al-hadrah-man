@@ -7,7 +7,7 @@
         ".write": "newData.exists() && (!data.exists() || newData.child('score').val() > data.child('score').val())",
         ".validate": "$name.length <= 20 && newData.hasChildren(['name', 'score'])",
         "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 16" },
-        "score": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 32450" },
+        "score": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 33150" },
         "$other": { ".validate": false }
       }
     }

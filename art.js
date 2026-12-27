@@ -162,12 +162,41 @@ function enemy(c, e, now) {
     disc(c, -36, 9, 3.2, black); disc(c, 14, 10, 3.2, black);
     wheel(-11, 53, 4, 9);
     c.fillStyle = '#4b5263'; c.beginPath(); c.ellipse(-11, 47, 7, 5, 0, Math.PI, 0); c.fill(); // mudguard
-  } else if (e.type === 'cart') {
-    c.strokeStyle = '#e4eaf6'; c.lineWidth = 3; c.beginPath(); c.moveTo(27, -4); c.lineTo(20, 0); c.lineTo(15, 28); c.lineTo(-16, 28); c.stroke();
-    shape(c, '#8fa3c4', [-25, 4], [20, 4], [15, 24], [-19, 24]);
-    c.lineWidth = 1.5; c.beginPath(); for (let i = -14; i < 16; i += 8) { c.moveTo(i, 4); c.lineTo(i * 0.85, 24); } c.stroke();
-    disc(c, -12, 12, 5, '#fff'); disc(c, 0, 12, 5, '#fff'); disc(c, -14, 13, 2.4, '#222'); disc(c, -2, 13, 2.4, '#222');
-    disc(c, -13, 35, 5, '#2b3147'); disc(c, 12, 35, 5, '#2b3147');
+  } else if (e.type === 'pot') {
+    if (e.mode === 'broken') {
+      for (const [x, y, r] of [[-14, 30, 5], [-3, 28, 6], [10, 30, 5]]) shape(c, '#c4633f', [x - r, y + 4], [x, y - r], [x + r, y + 4]);
+      disc(c, 2, 31, 4, '#4a3024');
+    } else {
+      if (e.mode === 'wobble') c.rotate(Math.sin(now * 45) * 0.16);
+      for (const [x, y] of [[-8, -8], [8, -8], [0, -15]]) { c.strokeStyle = '#3c9a5f'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, 8); c.lineTo(x, y); c.stroke(); disc(c, x, y, 6, '#ff7fa5'); disc(c, x, y, 2.5, '#ffe08a'); }
+      shape(c, '#c4633f', [-12, 10], [12, 10], [8, 34], [-8, 34]); box(c, -15, 5, 30, 8, 3, '#dd7b52');
+    }
+  } else if (e.type === 'slipper') {
+    c.translate(0, 10); c.rotate(-now * 13);
+    c.fillStyle = '#2d6fb0'; c.beginPath(); c.ellipse(0, 0, 20, 8, 0, 0, 7); c.fill();
+    c.fillStyle = '#8fc7ee'; c.beginPath(); c.ellipse(0, -1, 17, 5.5, 0, 0, 7); c.fill();
+    c.strokeStyle = '#ff6b4a'; c.lineWidth = 5; c.beginPath(); c.arc(-6, 0, 8, Math.PI, 0); c.stroke();
+  } else if (e.type === 'ball') {
+    c.translate(0, 15); c.rotate(now * 6);
+    disc(c, 0, 0, 15, '#f7f7f2');
+    for (let i = 0; i < 5; i++) { const a = i * Math.PI * 0.4; disc(c, Math.cos(a) * 11, Math.sin(a) * 11, 3, '#2b3147'); }
+    disc(c, 0, 0, 4.5, '#2b3147');
+  } else if (e.type === 'shawarma') { // a spinning skewer of meat on little legs
+    const k = Math.sin(now * 16) * 4;
+    box(c, -13, 51, 11, 7 + k / 3, 3, '#2b3147'); box(c, 3, 51, 11, 7 - k / 3, 3, '#2b3147');
+    c.fillStyle = '#cfd6e4'; c.fillRect(-1.5, -9, 3, 60);
+    box(c, -17, 47, 34, 6, 3, '#cfd6e4');
+    c.save();
+    c.beginPath(); c.moveTo(-22, 4); c.quadraticCurveTo(0, -3, 22, 4); c.lineTo(11, 48); c.lineTo(-11, 48); c.closePath();
+    c.fillStyle = '#a4562c'; c.fill(); c.clip();
+    for (let i = 0; i < 7; i++) { // slices slide sideways, so it looks like it is turning
+      const y = 5 + i * 6.5, shift = (now * 45 + i * 17) % 30;
+      for (let x = -52; x < 30; x += 30) { box(c, x + shift, y, 17, 4, 2, '#d98a4b'); box(c, x + shift + 19, y + 1, 7, 3, 1.5, '#74371b'); }
+    }
+    c.restore();
+    disc(c, 0, -3, 7, '#d9412f'); shape(c, '#3c9a5f', [-5, -8], [0, -13], [5, -8]); // tomato on top
+    disc(c, -9, 19, 5, '#fff'); disc(c, 4, 19, 5, '#fff'); disc(c, -11, 20, 2.4, '#222'); disc(c, 2, 20, 2.4, '#222');
+    c.strokeStyle = '#2b1a12'; c.lineWidth = 3; c.beginPath(); c.moveTo(-15, 11); c.lineTo(-6, 14); c.moveTo(10, 11); c.lineTo(1, 14); c.moveTo(-9, 32); c.quadraticCurveTo(-3, 27, 4, 32); c.stroke();
   } else bird(c, 1, Math.sin(now * 14), false);
   c.restore();
 }
@@ -208,6 +237,16 @@ function player(c, s, now) {
   c.restore();
 }
 
+// A speech bubble whose tail points at (x, y).
+function bubble(c, text, x, y, size) {
+  c.font = `700 ${size}px "Trebuchet MS", Tahoma, system-ui, sans-serif`;
+  const w = c.measureText(text).width + 28, h = size + 20;
+  shape(c, '#fff', [x - 8, y - 13], [x + 8, y - 13], [x, y]);
+  box(c, x - w / 2, y - 12 - h, w, h, 14, '#fff');
+  c.fillStyle = '#24304f'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText(text, x, y - 11 - h / 2);
+}
+
 function hud(c, s, fx) {
   box(c, 12, 10, VIEW_W - 24, 34, 10, '#24304fd9');
   c.font = '700 17px "Trebuchet MS", system-ui, sans-serif'; c.textBaseline = 'middle';
@@ -230,13 +269,18 @@ export function draw(c, s, fx, now) {
   c.save();
   c.translate(-Math.round(s.camera) + fx.shake * Math.sin(now * 90) * 8, fx.shake * Math.cos(now * 70) * 6);
   world(c, s, th, now);
-  for (const e of s.enemies) enemy(c, e, now);
+  for (const e of s.enemies) {
+    if (e.type === 'pot') { box(c, e.x - 12, e.baseY + e.h, 54, 7, 3, '#dfe6f5'); c.fillStyle = '#dfe6f5'; for (let x = -10; x < 40; x += 12) c.fillRect(e.x + x, e.baseY + e.h, 3, 16); } // balcony
+    if (!e.hidden || e.mode === 'broken') enemy(c, e, now);
+  }
   boss(c, s, now);
   player(c, s, now);
   for (const p of fx.bits) { c.globalAlpha = Math.min(1, p.life * 3); disc(c, p.x, p.y, p.r, p.color); }
   c.globalAlpha = 1;
   c.font = '700 17px "Trebuchet MS", system-ui, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.strokeStyle = '#24304f'; c.lineWidth = 4;
   for (const t of fx.texts) { c.strokeText(t.text, t.x, t.y); c.fillText(t.text, t.x, t.y); }
+  for (const b of fx.bubbles) bubble(c, b.text, b.x, b.y, 26);
+  if (fx.scream > 0) bubble(c, 'AHHHHHHH!', s.player.x + 17 + (Math.random() - 0.5) * 4, s.player.y - 44, 24);
   c.restore();
   if (s.theme === 'festival') for (let i = 0; i < 45; i++) disc(c, (rnd(i) * 1100 + Math.sin(now + i) * 20 - s.camera * 0.5 % 1100 + 1100) % 1100 - 60, (rnd(i + 40) * 560 + now * (24 + rnd(i) * 30)) % 560, 1.5 + rnd(i + 2) * 2, '#ffffffbb');
   hud(c, s, fx);
