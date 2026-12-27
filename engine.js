@@ -67,15 +67,13 @@ function hit(s, by) {
   const p = s.player;
   if (p.safe > 0) return;
   s.events.push({ type: 'scream' });
-  if (by?.type === 'tuktuk') driverSpeaks(s, by);
+  if (by?.type === 'tuktuk') s.events.push({ type: 'driver', x: by.x + by.w / 2, y: by.y });
   if (p.hurt) return loseLife(s);
   p.hurt = true;
   p.safe = 1.6;
   p.vy = -380;
   s.events.push({ type: 'hit', x: p.x + p.w / 2, y: p.y });
 }
-
-const driverSpeaks = (s, e) => s.events.push({ type: 'driver', x: e.x + e.w / 2, y: e.y });
 
 // True when the player is dropping onto the top part of the target.
 const stomping = (p, e) => p.vy > 0 && p.y + p.h < e.y + e.h * 0.6;
@@ -212,7 +210,6 @@ export function step(s, input, dt = STEP) {
     if (e.type === 'pigeon') e.y = e.baseY + Math.sin(e.t * 2.5) * 22;
     if (e.hidden || !overlap(p, e)) continue;
     if (e.type !== 'pot' && stomping(p, e)) {
-      if (e.type === 'tuktuk') driverSpeaks(s, e);
       e.dead = true; p.vy = -STOMP_BOUNCE; add(s, POINTS[e.type], e, 'stomp'); }
     else { hit(s, e); if (s.player !== p) return; }
   }

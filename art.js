@@ -4,17 +4,18 @@ import { buildHero } from './hero.js';
 import { VIEW_W, VIEW_H } from './engine.js';
 import { LEVELS } from './levels.js';
 
-const RUN_FRAMES = 10, UNITS = 3.9, SPRITE_H = 106, SPRITE_W = 88;
+const RUN_FRAMES = 10, UNITS = 4.0, SPRITE_H = 124, SPRITE_W = 100;
 const frames = { normal: {}, hurt: {} };
 
 export async function loadHero() {
   const hero = await buildHero();
   const gl = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-  gl.setSize(SPRITE_W * 3, SPRITE_H * 3);
+  gl.setSize(SPRITE_W * 4, SPRITE_H * 4);
   const scene = new THREE.Scene(), sun = new THREE.DirectionalLight(0xfff0d0, 2.2);
   sun.position.set(2.5, 5, 4);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8a86a8, 2.1), sun, hero.group);
   hero.group.rotation.y = 0.6;
+  hero.turnHead(-0.5);
   const half = UNITS * SPRITE_W / SPRITE_H / 2;
   const cam = new THREE.OrthographicCamera(-half, half, UNITS - 0.1, -0.1, 0.1, 20);
   cam.position.z = 8;
@@ -233,6 +234,7 @@ function player(c, s, now) {
   const img = !p.grounded ? set.jump[0] : p.run ? set.run[Math.floor(p.run / 17) % RUN_FRAMES] : set.idle[0];
   c.save(); c.translate(p.x + p.w / 2, p.y + p.h + 4); c.scale(p.dir, 1);
   if (p.safe > 0 && Math.floor(now * 14) % 2) c.globalAlpha = 0.45;
+  c.imageSmoothingQuality = 'high';
   c.drawImage(img, -SPRITE_W / 2, -SPRITE_H, SPRITE_W, SPRITE_H);
   c.restore();
 }
@@ -279,8 +281,7 @@ export function draw(c, s, fx, now) {
   c.globalAlpha = 1;
   c.font = '700 17px "Trebuchet MS", system-ui, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.strokeStyle = '#24304f'; c.lineWidth = 4;
   for (const t of fx.texts) { c.strokeText(t.text, t.x, t.y); c.fillText(t.text, t.x, t.y); }
-  for (const b of fx.bubbles) bubble(c, b.text, b.x, b.y, 26);
-  if (fx.scream > 0) bubble(c, 'AHHHHHHH!', s.player.x + 17 + (Math.random() - 0.5) * 4, s.player.y - 44, 24);
+  if (fx.scream > 0) bubble(c, 'AHHHHHHH!', s.player.x + 17 + (Math.random() - 0.5) * 4, s.player.y - 58, 24);
   c.restore();
   if (s.theme === 'festival') for (let i = 0; i < 45; i++) disc(c, (rnd(i) * 1100 + Math.sin(now + i) * 20 - s.camera * 0.5 % 1100 + 1100) % 1100 - 60, (rnd(i + 40) * 560 + now * (24 + rnd(i) * 30)) % 560, 1.5 + rnd(i + 2) * 2, '#ffffffbb');
   hud(c, s, fx);

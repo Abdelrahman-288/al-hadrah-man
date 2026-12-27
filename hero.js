@@ -18,31 +18,32 @@ function limb(radius, length, material, x, y, z) {
 }
 
 // The photo is only gently curved and is unlit, so the likeness stays true.
+// Both photos share one canvas shape with the eyes in the same place.
 function head(texture, wrapped) {
   const g = new THREE.Group();
-  const h = 1.5, w = h * texture.image.width / texture.image.height;
+  const h = 2.05, w = h * texture.image.width / texture.image.height;
   const face = new THREE.PlaneGeometry(w, h, 32, 32);
   const p = face.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const r = (p.getX(i) / (w / 2)) ** 2 + (p.getY(i) / (h / 2)) ** 2;
-    p.setZ(i, 0.2 * Math.sqrt(Math.max(0, 1 - r)));
+    p.setZ(i, 0.24 * Math.sqrt(Math.max(0, 1 - r)));
   }
-  face.computeVertexNormals();
-  g.add(mesh(face, new THREE.MeshBasicMaterial({ map: texture, alphaTest: 0.5 })));
+  g.add(mesh(face, new THREE.MeshBasicMaterial({ map: texture, transparent: true, alphaTest: 0.3 })));
+  // The back of the head stays inside the photo's outline, so it never shows from the front.
   const hair = mat(0x17130f, 0.95);
-  const back = mesh(new THREE.SphereGeometry(1, 32, 24, Math.PI, Math.PI), hair, 0, 0.1, 0.02);
-  back.scale.set(w * 0.44, h * 0.41, 0.5);
-  g.add(back);
-  for (let i = 0; i < 26; i++) { // curls over the back of the head
-    const a = i * 2.4, up = (i / 26) * 1.35 - 0.35, ring = Math.sqrt(Math.max(0, 1 - up * up));
-    const z = -Math.abs(Math.sin(a)) * ring * 0.47 - 0.06;
-    g.add(mesh(new THREE.SphereGeometry(0.13, 12, 10), hair, Math.cos(a) * ring * w * 0.38, 0.1 + up * h * 0.38, z));
+  const back = mesh(new THREE.SphereGeometry(1, 32, 24, Math.PI, Math.PI), hair, -0.03, 0.02, 0.05);
+  back.scale.set(0.52, 0.7, 0.55);
+  const jaw = mesh(new THREE.SphereGeometry(1, 28, 20, Math.PI, Math.PI), mat(0xb07a58), -0.03, -0.3, 0.1);
+  jaw.scale.set(0.47, 0.5, 0.48);
+  g.add(back, jaw);
+  for (let i = 0; i < 40; i++) {
+    const a = i * 2.4, up = (i / 40) * 1.4 - 0.5, ring = Math.sqrt(1 - up * up);
+    g.add(mesh(new THREE.SphereGeometry(0.12, 12, 10), hair, Math.cos(a) * ring * 0.42 - 0.03, up * 0.56 + 0.04, -Math.abs(Math.sin(a)) * ring * 0.5 - 0.02));
   }
-  g.scale.setScalar(1.22);
   if (wrapped) {
-    const band = mesh(new THREE.CylinderGeometry(1, 1, 0.36, 32, 1, true, Math.PI / 2, Math.PI), mat(0xe9e4da, 1), 0, 0.27, -0.04);
+    const band = mesh(new THREE.CylinderGeometry(0.98, 1, 0.42, 32, 1, true, Math.PI / 2, Math.PI), mat(0xe9e4da, 1), -0.03, 0.3, 0);
     band.material.side = THREE.DoubleSide;
-    band.scale.set(w * 0.42, 1, 0.62);
+    band.scale.set(0.54, 1, 0.66);
     g.add(band);
   }
   return g;
@@ -96,12 +97,14 @@ export async function buildHero() {
 
   const heads = { normal: head(normal, false), hurt: head(hurt, true) };
   const neck = new THREE.Group();
-  neck.position.set(0, 2.6, 0.06);
+  neck.position.set(0, 2.57, 0.08);
   neck.add(heads.normal, heads.hurt);
   body.add(neck);
 
   return {
     group: root,
+    // Turns only the head, so the face can look at the player while the body runs sideways.
+    turnHead(angle) { neck.rotation.y = angle; },
     setHurt(on) { heads.normal.visible = !on; heads.hurt.visible = on; },
     pose(name, t) {
       const s = Math.sin(t * 11);

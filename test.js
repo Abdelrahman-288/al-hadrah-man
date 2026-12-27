@@ -29,6 +29,14 @@ LEVELS.forEach((L, i) => {
   assert(s.level > i || s.status === 'won', `${L.name} was not finished`);
 });
 
+// The driver only talks when he hits the player, not when he is stomped.
+const d = newGame();
+d.events.length = 0;
+d.enemies = [{ type: 'tuktuk', x: 300, y: 378, w: 64, h: 62, dir: 1, t: 0, min: 0, max: 9999 }];
+Object.assign(d.player, { x: 310, y: 315, vy: 400, safe: 0 });
+step(d, {});
+assert(d.enemies.length === 0 && d.events.some(e => e.type === 'stomp') && !d.events.some(e => e.type === 'driver'));
+
 // A parcel hit from below pays out once.
 const q = newGame(), box = q.parcels[0];
 for (let n = 0; n < 2; n++) { Object.assign(q.player, { x: box.x, y: box.y + 42, vy: -700 }); step(q, { jump: true }); }

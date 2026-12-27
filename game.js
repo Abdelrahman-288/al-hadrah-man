@@ -6,7 +6,7 @@ const $ = id => document.getElementById(id);
 const canvas = $('view'), ctx = canvas.getContext('2d');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const input = { left: false, right: false, jump: false };
-const fx = { bits: [], texts: [], bubbles: [], scream: 0, shake: 0, banner: 0 };
+const fx = { bits: [], texts: [], scream: 0, shake: 0, banner: 0 };
 let game = newGame(), mode = 'loading', last = 0, owed = 0, audio, muted = false, unsent = null;
 
 // Sound: short synthesized notes, [frequency, end frequency, seconds, wave, delay].
@@ -32,33 +32,26 @@ function play(name) {
   }
 }
 
-// "Ahhhhhhh": a wobbling, falling voice pitch shaped by the resonances of an open mouth.
-function scream() {
-  if (!audio || muted) return;
-  const t = audio.currentTime, end = t + 1.1, voice = audio.createOscillator(), wobble = audio.createOscillator(), depth = audio.createGain(), out = audio.createGain();
-  voice.type = 'sawtooth';
-  voice.frequency.setValueAtTime(230, t); voice.frequency.linearRampToValueAtTime(390, t + 0.12); voice.frequency.linearRampToValueAtTime(190, end);
-  wobble.frequency.value = 7; depth.gain.value = 14;
-  wobble.connect(depth).connect(voice.frequency);
-  out.gain.setValueAtTime(0.001, t); out.gain.linearRampToValueAtTime(0.5, t + 0.06); out.gain.setValueAtTime(0.5, t + 0.7); out.gain.linearRampToValueAtTime(0.001, end);
-  for (const [frequency, q, level] of [[800, 7, 1], [1200, 9, 0.6], [2700, 10, 0.25]]) {
-    const f = audio.createBiquadFilter(), g = audio.createGain();
-    f.type = 'bandpass'; f.frequency.value = frequency; f.Q.value = q; g.gain.value = level;
-    voice.connect(f).connect(g).connect(out);
+// Recorded voices: [the scream], [three takes of the driver's line].
+const VOICES = { scream: ['scream'], driver: ['driver1', 'driver2', 'driver3'] };
+const clips = {};
+function loadVoices() {
+  for (const name of Object.values(VOICES).flat()) {
+    if (!clips[name]) fetch(`assets/${name}.mp3`).then(r => r.arrayBuffer()).then(b => audio.decodeAudioData(b)).then(clip => { clips[name] = clip; }).catch(console.error);
   }
-  out.connect(audio.destination);
-  for (const o of [voice, wobble]) { o.start(t); o.stop(end); }
 }
-
-// Spoken aloud only on devices that have an Arabic voice; the bubble always shows.
-const DRIVER_LINE = 'حسبي يا صاحبي';
-function speakDriver() {
-  const voice = window.speechSynthesis?.getVoices().filter(v => v.lang.startsWith('ar')).sort((a, b) => /EG/.test(b.lang) - /EG/.test(a.lang))[0];
-  if (!voice || muted) return;
-  const line = new SpeechSynthesisUtterance(DRIVER_LINE);
-  line.voice = voice; line.lang = voice.lang;
-  speechSynthesis.cancel();
-  speechSynthesis.speak(line);
+const lastTake = {}, playing = {};
+function say(who, delay = 0) {
+  if (!audio || muted) return;
+  const takes = VOICES[who].filter(n => clips[n] && (VOICES[who].length === 1 || n !== lastTake[who]));
+  if (!takes.length) return;
+  const name = lastTake[who] = takes[Math.floor(Math.random() * takes.length)];
+  playing[who]?.stop();
+  const source = playing[who] = audio.createBufferSource(), g = audio.createGain();
+  source.buffer = clips[name];
+  g.gain.value = who === 'driver' ? 0.5 : 0.75;
+  source.connect(g).connect(audio.destination);
+  source.start(audio.currentTime + delay);
 }
 
 function burst(x, y, color, count, speed) {
@@ -78,8 +71,8 @@ function handleEvents() {
     if (e.type === 'hit') burst(e.x, e.y + 10, '#fff6dc', 14, 190);
     if (e.type === 'bosshit' || e.type === 'bossdown') burst(e.x, e.y + 30, '#8791ad', 30, 280);
     if (!calm && ['hit', 'slam', 'die', 'bossdown'].includes(e.type)) fx.shake = 1;
-    if (e.type === 'scream') { scream(); fx.scream = 1.1; }
-    if (e.type === 'driver') { speakDriver(); const side = e.x < game.player.x + 17 ? -1 : 1; fx.bubbles = [{ text: DRIVER_LINE, x: e.x + side * 115, y: e.y - 6, life: 2.2 }]; }
+    if (e.type === 'scream') { say('scream'); fx.scream = Math.min(2, clips.scream?.duration ?? 1.1); }
+    if (e.type === 'driver') say('driver', 0.7); // after the scream
     if (e.type === 'level') fx.banner = 2.2;
   }
   game.events.length = 0;
@@ -93,8 +86,6 @@ function updateEffects(dt) {
   fx.shake = Math.max(0, fx.shake - dt * 4);
   fx.banner -= dt;
   fx.scream -= dt;
-  for (const b of fx.bubbles) b.life -= dt;
-  fx.bubbles = fx.bubbles.filter(b => b.life > 0);
 }
 
 function frame(ms) {
@@ -121,7 +112,7 @@ function show(next) {
 
 function start() {
   game = newGame();
-  Object.assign(fx, { bits: [], texts: [], bubbles: [], scream: 0, shake: 0, banner: 0 });
+  Object.assign(fx, { bits: [], texts: [], scream: 0, shake: 0, banner: 0 });
   owed = 0;
   show('play');
   document.activeElement?.blur();
@@ -168,14 +159,14 @@ $('start').onsubmit = e => {
   localStorage.setItem('al-hadrah-man-name', name);
   audio ||= new AudioContext();
   audio.resume();
-  window.speechSynthesis?.getVoices(); // some browsers only load voices once asked
+  loadVoices();
   start();
 };
 $('retry').onclick = refreshBoard;
 $('pause').onclick = () => show('paused');
 $('resume').onclick = () => show('play');
 $('quit').onclick = () => { show('menu'); refreshBoard(); };
-$('mute').onclick = () => { muted = !muted; $('mute').textContent = muted ? 'Sound off' : 'Sound on'; $('mute').setAttribute('aria-pressed', muted); $('mute').blur(); };
+$('mute').onclick = () => { muted = !muted; if (muted) for (const s of Object.values(playing)) s.stop(); $('mute').textContent = muted ? 'Sound off' : 'Sound on'; $('mute').setAttribute('aria-pressed', muted); $('mute').blur(); };
 addEventListener('blur', () => { if (mode === 'play') show('paused'); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') show('paused'); });
 
