@@ -1,6 +1,6 @@
-# Bandage Bash
+# Al Hadrah Man
 
-An original browser platformer. Play it at https://abdelrahman-288.github.io/bandage-bash/
+An original browser platformer. Play it at https://abdelrahman-288.github.io/al-hadrah-man/
 
 - Run locally: `python -m http.server 8123`, then open http://localhost:8123
 - Check that every level can be finished: `node test.js`

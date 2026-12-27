@@ -3,9 +3,9 @@ import { LEVELS } from './levels.js';
 
 export const TILE = 40, VIEW_W = 960, VIEW_H = 540, STEP = 1 / 120;
 const GRAVITY = 2100, RUN = 275, JUMP = 800, SPRING = 1120, STOMP_BOUNCE = 520;
-const SIZES = { clock: [36, 38], cart: [50, 40], pigeon: [42, 30] };
-const SPEEDS = { clock: 60, cart: 135, pigeon: 80 };
-export const POINTS = { star: 100, clock: 200, cart: 300, pigeon: 250, boss: 3000, spareKit: 500, life: 1000 };
+const SIZES = { tuktuk: [62, 48], cart: [50, 40], pigeon: [42, 30] };
+const SPEEDS = { tuktuk: 95, cart: 135, pigeon: 80 };
+export const POINTS = { star: 100, tuktuk: 200, cart: 300, pigeon: 250, boss: 3000, spareKit: 500, life: 1000 };
 
 const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 

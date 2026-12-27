@@ -1,7 +1,7 @@
 import { DATABASE_URL } from './config.js';
 
 export const shared = Boolean(DATABASE_URL);
-const LOCAL = 'bandage-bash-scores';
+const LOCAL = 'al-hadrah-man-scores';
 
 // The name is also the database key, which cannot hold / . # $ [ ] or control characters.
 export const cleanName = raw => raw.replace(/[\/.#$\[\]\p{Cc}]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16).trim();

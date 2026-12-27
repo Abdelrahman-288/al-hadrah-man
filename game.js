@@ -131,7 +131,7 @@ $('start').onsubmit = e => {
   const name = playerName();
   $('name').value = name;
   if (!name) return $('name').reportValidity();
-  localStorage.setItem('bandage-bash-name', name);
+  localStorage.setItem('al-hadrah-man-name', name);
   audio ||= new AudioContext();
   audio.resume();
   start();
@@ -167,7 +167,7 @@ function resize() {
 addEventListener('resize', resize);
 resize();
 
-$('name').value = localStorage.getItem('bandage-bash-name') || '';
+$('name').value = localStorage.getItem('al-hadrah-man-name') || '';
 loadHero().then(() => {
   show('menu');
   refreshBoard();
