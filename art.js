@@ -3,6 +3,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { buildHero } from './hero.js';
 import { VIEW_W, VIEW_H } from './engine.js';
 import { LEVELS } from './levels.js';
+import { THEMES, background, box, rect, disc, shape } from './scenery.js';
 
 const RUN_FRAMES = 10, UNITS = 4.0, SPRITE_H = 124, SPRITE_W = 100;
 const frames = { normal: {}, hurt: {} };
@@ -38,54 +39,10 @@ export async function loadHero() {
   gl.forceContextLoss();
 }
 
-const THEMES = {
-  city: { sky: ['#ff9d6c', '#ffd9a0'], far: '#c9705f', near: '#8c4a5b', ground: '#5a3a52', top: '#e07a5f', plank: '#3f7d8c' },
-  harbor: { sky: ['#101a3d', '#2b4a78'], far: '#1b2c58', near: '#14213f', ground: '#34435f', top: '#8fa3b8', plank: '#a8683c' },
-  festival: { sky: ['#1b1740', '#5b3a7d'], far: '#352a63', near: '#281f4d', ground: '#46507e', top: '#eef4ff', plank: '#b8455a' },
-};
-// Steady pseudo-random numbers, so scenery stays put from frame to frame.
-const rnd = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
-
-function box(c, x, y, w, h, r, fill) { c.fillStyle = fill; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); }
-function disc(c, x, y, r, fill) { c.fillStyle = fill; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
-function shape(c, fill, ...pts) { c.fillStyle = fill; c.beginPath(); pts.forEach(([x, y]) => c.lineTo(x, y)); c.fill(); }
-
 function starShape(c, x, y, r, fill) {
   c.fillStyle = fill; c.beginPath();
   for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * 0.5 : r; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); }
   c.fill();
-}
-
-function background(c, s, th, now) {
-  const g = c.createLinearGradient(0, 0, 0, VIEW_H);
-  g.addColorStop(0, th.sky[0]); g.addColorStop(1, th.sky[1]);
-  c.fillStyle = g; c.fillRect(0, 0, VIEW_W, VIEW_H);
-  if (s.theme === 'city') disc(c, 700, 250, 62, '#fff1c9');
-  else {
-    for (let i = 0; i < 50; i++) disc(c, rnd(i) * VIEW_W, rnd(i + 90) * 280, 0.6 + rnd(i + 7), '#ffffffaa');
-    disc(c, 780, 90, 30, '#fdf3d0');
-  }
-  for (const [depth, color, base, size] of [[0.2, th.far, 230, 110], [0.45, th.near, 320, 130]]) {
-    const shift = s.camera * depth, first = Math.floor(shift / size);
-    for (let i = first; i < first + VIEW_W / size + 2; i++) {
-      const x = i * size - shift, h = rnd(i + depth * 99) * 110, y = base - h + 40, w = size * (0.72 + rnd(i + 5) * 0.2);
-      c.fillStyle = color; c.fillRect(x, y, w, VIEW_H - y);
-      if (rnd(i + 31) > 0.5) c.fillRect(x + w * 0.3, y - 22, w * 0.25, 22);
-      c.fillStyle = '#ffd98a';
-      for (let k = 0; k < 15; k++) if (rnd(i * 17 + k) > 0.62) c.fillRect(x + 12 + (k % 3) * w * 0.29, y + 16 + Math.floor(k / 3) * 28, 9, 12);
-    }
-  }
-  if (s.theme === 'harbor') {
-    c.fillStyle = '#16305c'; c.fillRect(0, 430, VIEW_W, 110);
-    for (let i = 0; i < 26; i++) box(c, (rnd(i) * 1300 - s.camera * 0.3 % 1300 + 1300) % 1300 - 100, 442 + rnd(i + 3) * 90, 30 + rnd(i + 8) * 50 + Math.sin(now * 2 + i) * 8, 3, 2, i % 3 ? '#ffd98a66' : '#9fd8ff66');
-  }
-  if (s.theme === 'festival') {
-    for (let i = Math.floor(s.camera * 0.6 / 240); i < s.camera * 0.6 / 240 + 5; i++) {
-      const x = i * 240 - s.camera * 0.6 + 60;
-      for (let k = 0; k < 4; k++) shape(c, '#1d5a50', [x, 230 + k * 45], [x - 28 - k * 17, 300 + k * 48], [x + 28 + k * 17, 300 + k * 48]);
-      for (let k = 0; k < 14; k++) { const v = rnd(k + i * 3); disc(c, x + (rnd(k * 7 + i) - 0.5) * (20 + v * 110), 265 + v * 175, 3, Math.sin(now * 3 + k) > -0.3 ? ['#ffe08a', '#ff8f7a', '#8fe3ff'][k % 3] : '#3d7a6a'); }
-    }
-  }
 }
 
 function world(c, s, th, now) {
@@ -94,6 +51,7 @@ function world(c, s, th, now) {
     c.fillStyle = '#00000022';
     for (let x = g.x + 14; x < g.x + g.w - 30; x += 74) c.fillRect(x, g.y + 34 + (x / 74 | 0) % 2 * 22, 44, 9);
     box(c, g.x - 4, g.y, g.w + 8, 13, 5, th.top);
+    if (s.theme === 'streets') for (let x = g.x; x < g.x + g.w; x += 80) rect(c, x, g.y, Math.min(40, g.x + g.w - x), 13, '#2f2f38'); // painted kerb
   }
   for (const p of s.platforms) {
     box(c, p.x, p.y, p.w, 16, 6, th.plank);
@@ -163,6 +121,20 @@ function enemy(c, e, now) {
     disc(c, -36, 9, 3.2, black); disc(c, 14, 10, 3.2, black);
     wheel(-11, 53, 4, 9);
     c.fillStyle = '#4b5263'; c.beginPath(); c.ellipse(-11, 47, 7, 5, 0, Math.PI, 0); c.fill(); // mudguard
+  } else if (e.type === 'taxi') { // black and yellow city cab with luggage on the roof, side on
+    const y = Math.sin(now * 26) * 0.6, yellow = '#f5c518', black = '#1b1c22', chrome = '#c5cad4';
+    rect(c, -16, -7 + y, 46, 2, chrome); for (const x of [-15, 0, 14, 28]) rect(c, x, -7 + y, 2, 7, chrome);
+    box(c, -10, -17 + y, 20, 10, 3, '#9c5a3a'); box(c, 11, -15 + y, 15, 8, 3, '#3f7a8c');
+    shape(c, black, [-26, 18 + y], [-14, y], [31, y], [42, 18 + y]); // cabin
+    shape(c, '#a9d3de', [-21, 17 + y], [-11, 4 + y], [4, 4 + y], [4, 17 + y]); shape(c, '#a9d3de', [8, 4 + y], [28, 4 + y], [36, 17 + y], [8, 17 + y]);
+    disc(c, -7, 11 + y, 4.5, '#b98262'); shape(c, '#c9574a', [-13, 17 + y], [-10, 14 + y], [-3, 14 + y], [0, 17 + y]);
+    shape(c, black, [-55, 20 + y], [-26, 16 + y], [42, 16 + y], [55, 20 + y], [55, 39 + y], [-55, 39 + y]); // body
+    shape(c, yellow, [-53, 19 + y], [-26, 16 + y], [-26, 21 + y], [-53, 23 + y]); // bonnet
+    rect(c, -22, 18 + y, 27, 20, yellow); rect(c, 7, 18 + y, 25, 20, yellow); // doors
+    rect(c, -5, 23 + y, 7, 2, black); rect(c, 24, 23 + y, 6, 2, black);
+    rect(c, -56, 33 + y, 9, 4, chrome); rect(c, 47, 33 + y, 9, 4, chrome);
+    box(c, -56, 24 + y, 6, 7, 2, '#fff3b0'); box(c, 51, 24 + y, 4, 7, 1, '#d8431f');
+    for (const x of [-37, 36]) { disc(c, x, 40, 10, '#0c0d12'); disc(c, x, 40, 5, chrome); disc(c, x, 40, 2, '#6d7380'); }
   } else if (e.type === 'pot') {
     if (e.mode === 'broken') {
       for (const [x, y, r] of [[-14, 30, 5], [-3, 28, 6], [10, 30, 5]]) shape(c, '#c4633f', [x - r, y + 4], [x, y - r], [x + r, y + 4]);
@@ -177,11 +149,6 @@ function enemy(c, e, now) {
     c.fillStyle = '#2d6fb0'; c.beginPath(); c.ellipse(0, 0, 20, 8, 0, 0, 7); c.fill();
     c.fillStyle = '#8fc7ee'; c.beginPath(); c.ellipse(0, -1, 17, 5.5, 0, 0, 7); c.fill();
     c.strokeStyle = '#ff6b4a'; c.lineWidth = 5; c.beginPath(); c.arc(-6, 0, 8, Math.PI, 0); c.stroke();
-  } else if (e.type === 'ball') {
-    c.translate(0, 15); c.rotate(now * 6);
-    disc(c, 0, 0, 15, '#f7f7f2');
-    for (let i = 0; i < 5; i++) { const a = i * Math.PI * 0.4; disc(c, Math.cos(a) * 11, Math.sin(a) * 11, 3, '#2b3147'); }
-    disc(c, 0, 0, 4.5, '#2b3147');
   } else if (e.type === 'shawarma') { // a spinning skewer of meat on little legs
     const k = Math.sin(now * 16) * 4;
     box(c, -13, 51, 11, 7 + k / 3, 3, '#2b3147'); box(c, 3, 51, 11, 7 - k / 3, 3, '#2b3147');
@@ -267,7 +234,7 @@ function hud(c, s, fx) {
 
 export function draw(c, s, fx, now) {
   const th = THEMES[s.theme];
-  background(c, s, th, now);
+  background(c, s, now);
   c.save();
   c.translate(-Math.round(s.camera) + fx.shake * Math.sin(now * 90) * 8, fx.shake * Math.cos(now * 70) * 6);
   world(c, s, th, now);
@@ -283,6 +250,5 @@ export function draw(c, s, fx, now) {
   for (const t of fx.texts) { c.strokeText(t.text, t.x, t.y); c.fillText(t.text, t.x, t.y); }
   if (fx.scream > 0) bubble(c, 'AHHHHHHH!', s.player.x + 17 + (Math.random() - 0.5) * 4, s.player.y - 58, 24);
   c.restore();
-  if (s.theme === 'festival') for (let i = 0; i < 45; i++) disc(c, (rnd(i) * 1100 + Math.sin(now + i) * 20 - s.camera * 0.5 % 1100 + 1100) % 1100 - 60, (rnd(i + 40) * 560 + now * (24 + rnd(i) * 30)) % 560, 1.5 + rnd(i + 2) * 2, '#ffffffbb');
   hud(c, s, fx);
 }

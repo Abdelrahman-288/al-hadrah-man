@@ -3,9 +3,9 @@ import { LEVELS } from './levels.js';
 
 export const TILE = 40, VIEW_W = 960, VIEW_H = 540, STEP = 1 / 120;
 const GRAVITY = 2100, RUN = 275, JUMP = 800, SPRING = 1120, STOMP_BOUNCE = 520;
-const SIZES = { tuktuk: [64, 62], shawarma: [44, 58], pigeon: [42, 30], pot: [30, 34], slipper: [40, 20], ball: [30, 30] };
-const SPEEDS = { tuktuk: 95, shawarma: 135, pigeon: 80, ball: 130 };
-export const POINTS = { star: 100, tuktuk: 200, shawarma: 300, pigeon: 250, slipper: 150, ball: 150, pot: 0, boss: 3000, spareKit: 500, life: 1000 };
+const SIZES = { tuktuk: [64, 62], taxi: [112, 50], shawarma: [44, 58], pigeon: [42, 30], pot: [30, 34], slipper: [40, 20] };
+const SPEEDS = { tuktuk: 95, taxi: 125, shawarma: 135, pigeon: 80 };
+export const POINTS = { star: 100, tuktuk: 200, taxi: 250, shawarma: 300, pigeon: 250, slipper: 150, pot: 0, boss: 3000, life: 1000 };
 
 const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
@@ -67,7 +67,7 @@ function hit(s, by) {
   const p = s.player;
   if (p.safe > 0) return;
   s.events.push({ type: 'scream' });
-  if (by?.type === 'tuktuk') s.events.push({ type: 'driver', x: by.x + by.w / 2, y: by.y });
+  if (['tuktuk', 'taxi'].includes(by?.type)) s.events.push({ type: 'driver', x: by.x + by.w / 2, y: by.y });
   if (p.hurt) return loseLife(s);
   p.hurt = true;
   p.safe = 1.6;
@@ -191,7 +191,8 @@ export function step(s, input, dt = STEP) {
   s.stars = s.stars.filter(o => !overlap(p, o) || add(s, POINTS.star, o, 'star'));
   s.kits = s.kits.filter(o => {
     if (!overlap(p, o)) return true;
-    add(s, p.hurt ? 0 : POINTS.spareKit, o, 'kit');
+    s.lives++;
+    s.events.push({ type: 'kit', x: o.x + o.w / 2, y: o.y });
     p.hurt = false;
     return false;
   });
@@ -206,7 +207,6 @@ export function step(s, input, dt = STEP) {
       if (e.x < e.min) { e.x = e.min; e.dir = 1; }
       if (e.x > e.max) { e.x = e.max; e.dir = -1; }
     }
-    if (e.type === 'ball') e.y = e.baseY - Math.abs(Math.sin(e.t * 3.2)) * 75;
     if (e.type === 'pigeon') e.y = e.baseY + Math.sin(e.t * 2.5) * 22;
     if (e.hidden || !overlap(p, e)) continue;
     if (e.type !== 'pot' && stomping(p, e)) {
@@ -233,7 +233,7 @@ export function step(s, input, dt = STEP) {
 
 // The most points anyone can earn, used to reject impossible leaderboard scores.
 export function maxScore() {
-  return LEVELS.reduce((sum, L) => sum + 1200 + L.kits.length * POINTS.spareKit + L.parcels.length * POINTS.star
+  return LEVELS.reduce((sum, L) => sum + 1200 + L.kits.length * POINTS.life + L.parcels.length * POINTS.star
     + L.stars.reduce((n, a) => n + a[2] * POINTS.star, 0)
     + L.enemies.reduce((n, e) => n + POINTS[e[0]], 0), POINTS.boss + 3 * POINTS.life);
 }

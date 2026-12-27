@@ -65,6 +65,7 @@ function handleEvents() {
   for (const e of game.events) {
     play(e.type);
     if (e.points) fx.texts.push({ text: `+${e.points}`, x: e.x, y: e.y - 8, life: 0.8 });
+    if (e.type === 'kit') fx.texts.push({ text: '+1 life', x: e.x, y: e.y - 8, life: 1.2 });
     if (e.type === 'star') burst(e.x, e.y + 12, '#ffd34d', 7, 110);
     if (e.type === 'stomp') burst(e.x, e.y + 12, '#dfe6f5', 12, 170);
     if (e.type === 'jump' || e.type === 'land') burst(e.x, e.y, '#ffffff', 4, 50);
