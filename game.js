@@ -4,6 +4,7 @@ import { shared, cleanName, topScores, submitScore } from './leaderboard.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('view'), ctx = canvas.getContext('2d');
+const phone = navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) < 820;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const input = { left: false, right: false, jump: false };
 const fx = { bits: [], texts: [], scream: 0, shake: 0, banner: 0 };
@@ -107,13 +108,13 @@ function show(next) {
   $('panel').hidden = next === 'play';
   for (const id of ['loading', 'menu', 'paused']) $(id).hidden = id !== next;
   $('tools').hidden = next !== 'play';
-  $('touch').hidden = next !== 'play' || !matchMedia('(any-pointer: coarse)').matches;
+  $('touch').hidden = next !== 'play' || !(phone || matchMedia('(any-pointer: coarse)').matches);
   for (const k in input) input[k] = false;
 }
 
-// Android can fill the screen and lock to landscape. iPhones refuse, so style.css turns the page instead.
+// Android can fill the screen and lock to landscape. iPhones refuse, so turnPage does it instead.
 async function goLandscape() {
-  if (!matchMedia('(pointer: coarse)').matches) return;
+  if (!phone) return;
   try {
     if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
     await screen.orientation.lock('landscape');
@@ -168,11 +169,17 @@ $('start').onsubmit = e => {
   $('name').value = name;
   if (!name) return $('name').reportValidity();
   localStorage.setItem('al-hadrah-man-name', name);
+  // Without this, iPhones silence the game whenever the ring switch is off.
+  if (navigator.audioSession) navigator.audioSession.type = 'playback';
   audio ||= new AudioContext();
-  audio.resume();
+  wakeAudio();
   loadVoices();
   start();
 };
+// Phones suspend sound after going full screen, a call or switching apps, so every touch wakes it.
+function wakeAudio() { if (audio && audio.state !== 'running') audio.resume().catch(() => {}); }
+for (const type of ['pointerdown', 'touchend', 'keydown']) addEventListener(type, wakeAudio, true);
+
 $('retry').onclick = refreshBoard;
 $('pause').onclick = () => show('paused');
 $('resume').onclick = () => show('play');
@@ -196,12 +203,25 @@ for (const b of document.querySelectorAll('[data-key]')) {
   b.oncontextmenu = e => e.preventDefault();
 }
 
+// Turns the page sideways while a phone is held upright.
+function turnPage() {
+  const type = screen.orientation?.type, upright = type ? type.startsWith('portrait') : innerHeight > innerWidth;
+  const turn = phone && upright, root = document.documentElement;
+  root.classList.toggle('turn', turn);
+  root.style.setProperty('--w', `${turn ? innerHeight : innerWidth}px`);
+  root.style.setProperty('--h', `${turn ? innerWidth : innerHeight}px`);
+}
+
 function resize() {
+  turnPage();
   const scale = Math.min(2.5, Math.max(1, canvas.clientWidth * devicePixelRatio / VIEW_W));
   canvas.width = Math.round(VIEW_W * scale); canvas.height = Math.round(VIEW_H * scale);
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
 }
 addEventListener('resize', resize);
+addEventListener('orientationchange', resize);
+screen.orientation?.addEventListener?.('change', resize);
+if (phone) $('controls').textContent = 'Use the arrows to move and the Jump button to jump.';
 resize();
 
 $('name').value = localStorage.getItem('al-hadrah-man-name') || '';

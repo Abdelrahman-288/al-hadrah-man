@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#24304f">
 <title>Al Hadrah Man</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23e8bf4a'/><rect x='4' y='12' width='24' height='9' rx='4' fill='%23fff6dc' transform='rotate(-30 16 16)'/></svg>">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <main id="stage">
@@ -27,7 +27,7 @@
           <input id="name" maxlength="16" autocomplete="nickname" required>
           <button class="main" id="play">Play</button>
         </form>
-        <p class="keys">Arrow keys to move, Space to jump. Land on enemies, hit parcels from below, and grab a first-aid kit if you get hurt.</p>
+        <p class="keys"><span id="controls">Arrow keys to move, Space to jump.</span> Land on enemies, hit parcels from below, and grab a first-aid kit if you get hurt.</p>
         <a href="character.html">See the hero in 3D</a>
       </div>
       <div class="board">
@@ -49,6 +49,6 @@
   <button data-key="jump">Jump</button>
 </div>
 <noscript>This game needs JavaScript.</noscript>
-<script type="module" src="game.js"></script>
+<script type="module" src="game.js?v=2"></script>
 </body>
 </html>

@@ -41,11 +41,8 @@ li span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: n
   .keys { font-size: 14px; }
   #panel:has(#menu:not([hidden])) { position: fixed; place-items: start center; }
 }
-@media (max-width: 600px) and (pointer: fine) { #menu { grid-template-columns: 1fr; } }
-@media (orientation: portrait) and (pointer: fine) { #tools { top: auto; bottom: calc(100% + 10px); } }
-/* An upright phone still gets a landscape game: the whole page is turned a quarter turn. */
-@media (orientation: portrait) and (pointer: coarse) {
-  :root { --w: 100dvh; --h: 100vw; }
-  html { overflow: hidden; }
-  body { position: fixed; top: 0; left: 100vw; width: var(--w); height: var(--h); transform-origin: 0 0; transform: rotate(90deg); }
-}
+@media (max-width: 600px) { html:not(.turn) #menu { grid-template-columns: 1fr; } }
+@media (orientation: portrait) { html:not(.turn) #tools { top: auto; bottom: calc(100% + 10px); } }
+/* An upright phone still gets a landscape game: game.js adds "turn" and the page is turned a quarter turn. */
+html.turn { overflow: hidden; }
+html.turn body { position: fixed; top: 0; left: var(--h); width: var(--w); height: var(--h); transform-origin: 0 0; transform: rotate(90deg); }
