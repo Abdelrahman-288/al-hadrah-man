@@ -79,7 +79,7 @@ function handleEvents() {
     if (e.type === 'bosshit' || e.type === 'bossdown') burst(e.x, e.y + 30, '#8791ad', 30, 280);
     if (!calm && ['hit', 'slam', 'die', 'bossdown'].includes(e.type)) fx.shake = 1;
     if (e.type === 'scream') { scream(); fx.scream = 1.1; }
-    if (e.type === 'driver') { speakDriver(); fx.bubbles = [{ text: DRIVER_LINE, x: e.x, y: e.y - 6, life: 2.2 }]; }
+    if (e.type === 'driver') { speakDriver(); const side = e.x < game.player.x + 17 ? -1 : 1; fx.bubbles = [{ text: DRIVER_LINE, x: e.x + side * 115, y: e.y - 6, life: 2.2 }]; }
     if (e.type === 'level') fx.banner = 2.2;
   }
   game.events.length = 0;
